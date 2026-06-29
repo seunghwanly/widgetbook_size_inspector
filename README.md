@@ -18,6 +18,7 @@ This package is inspired by the [inspector package](https://pub.dev/packages/ins
 - **Real constraints**: Displays actual RenderBox constraints, not intrinsic dimensions
 - **InteractiveViewer support**: Works correctly with zoom and pan transformations
 - **Enhanced widget info**: Shows widget type, parent type, key, padding, and constraints
+- **Performance-conscious inspection**: Skips expensive intrinsic measurements by default and cancels stale overlay timers
 - **Visual overlay**: Clear information display with size, constraints, and widget type
 - **Designer/QA friendly**: Perfect for providing accurate measurements to design teams
 
@@ -27,7 +28,7 @@ Add this to your package's `pubspec.yaml` file:
 
 ```yaml
 dependencies:
-  widgetbook_size_inspector: ^0.0.1
+  widgetbook_size_inspector: ^0.1.0
 ```
 
 Then run:
@@ -47,12 +48,29 @@ Before using this addon, make sure you have Widgetbook set up in your Flutter pr
 Add the `SizeInspectorAddon` to your Widgetbook configuration:
 
 ```dart
+import 'package:widgetbook/widgetbook.dart';
 import 'package:widgetbook_size_inspector/widgetbook_size_inspector.dart';
 
 Widgetbook.material(
+  directories: directories,
   addons: [
     SizeInspectorAddon(),
     // ... other addons
+  ],
+)
+```
+
+Intrinsic size comparison is disabled by default because it can be expensive for
+some render objects. Enable it only when you need detailed debugging data:
+
+```dart
+Widgetbook.material(
+  directories: directories,
+  addons: [
+    SizeInspectorAddon(
+      includeIntrinsicSize: true,
+      debugLogging: true,
+    ),
   ],
 )
 ```
@@ -70,12 +88,12 @@ import 'main.directories.g.dart';
 
 void main() {
   runApp(
-    WidgetbookApp(
-        directories: directories,
-        addons: [
-            SizeInspectorAddon(),
-        ],
-    )
+    Widgetbook.material(
+      directories: directories,
+      addons: [
+        SizeInspectorAddon(),
+      ],
+    ),
   );
 }
 ```
@@ -106,6 +124,11 @@ class SizeInspectorAddon extends WidgetbookAddon<bool>
 **Fields:**
 - `enabled`: Boolean field to enable/disable the inspector
 
+**Constructor options:**
+- `includeIntrinsicSize`: Enables intrinsic size comparison. Defaults to `false`.
+- `debugLogging`: Enables debug logs for hit testing. Defaults to `false`.
+- `overlayDuration`: Controls how long the overlay remains visible. Defaults to 5 seconds.
+
 ### WidgetInfo
 
 Data class containing information about a widget:
@@ -120,6 +143,8 @@ class WidgetInfo {
   final EdgeInsets? padding;       // Padding information if available
   final Key? key;                  // Widget key if available
   final String? parentType;        // Parent widget type if available
+  final Offset? leftTopLocal;      // Local highlight start point
+  final Offset? rightBottomLocal;  // Local highlight end point
 }
 ```
 

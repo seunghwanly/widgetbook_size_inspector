@@ -24,8 +24,8 @@
 /// - **Accurate SVG sizing**: Shows 16x16 instead of 24x24 for constrained SVG widgets
 /// - **Real constraints**: Displays actual RenderBox constraints, not intrinsic dimensions
 /// - **InteractiveViewer support**: Works correctly with zoom and pan transformations
-/// - **Hover & Tap support**: Both hover and tap events for better UX
 /// - **Enhanced widget info**: Shows widget type, parent type, key, padding, and constraints
+/// - **Performance options**: Intrinsic size measurement and debug logging are opt-in
 /// - **Visual overlay**: Clear information display with size, constraints, and widget type
 /// - **Designer/QA friendly**: Perfect for providing accurate measurements to design teams
 library;
