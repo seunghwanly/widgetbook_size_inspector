@@ -21,7 +21,7 @@ class InfoOverlay extends StatelessWidget {
 
     return Positioned(
       left: max(0, position.dx - 108),
-      top: position.dy - 24,
+      top: max(0, position.dy - 24),
       child: Material(
         elevation: 8,
         borderRadius: BorderRadius.circular(8),
@@ -33,7 +33,7 @@ class InfoOverlay extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              /// Size information - the key fix for SVG issue
+              // Size information - the key fix for SVG issue.
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
@@ -51,7 +51,7 @@ class InfoOverlay extends StatelessWidget {
               ),
               const SizedBox(height: 8),
 
-              /// Widget type
+              // Widget type.
               Text(
                 _formatWidgetType(widgetInfo.widgetType),
                 style: TextStyle(
@@ -61,62 +61,47 @@ class InfoOverlay extends StatelessWidget {
                 ),
               ),
 
-              /// Parent type if available
+              // Parent type if available.
               if (widgetInfo.parentType != null) ...[
                 const SizedBox(height: 2),
                 Text(
                   '\u2022 Parent: ${_formatWidgetType(widgetInfo.parentType!)}',
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
-                    fontSize: 10,
-                  ),
+                  style: TextStyle(color: colorScheme.onSurface, fontSize: 10),
                 ),
               ],
 
-              /// Key if available
+              // Key if available.
               if (widgetInfo.key != null) ...[
                 const SizedBox(height: 2),
                 Text(
                   '\u2022 Key: ${widgetInfo.key.toString()}',
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
-                    fontSize: 10,
-                  ),
+                  style: TextStyle(color: colorScheme.onSurface, fontSize: 10),
                 ),
               ],
 
-              /// Show intrinsic vs actual size comparison for debugging
+              // Show intrinsic vs actual size comparison for debugging.
               if (widgetInfo.intrinsicSize != null &&
                   widgetInfo.intrinsicSize != widgetInfo.actualSize) ...[
                 const SizedBox(height: 4),
                 Text(
                   '\u2022 Intrinsic: ${widgetInfo.intrinsicSize!.width.toStringAsFixed(1)}×${widgetInfo.intrinsicSize!.height.toStringAsFixed(1)}',
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
-                    fontSize: 10,
-                  ),
+                  style: TextStyle(color: colorScheme.onSurface, fontSize: 10),
                 ),
               ],
 
-              /// Constraints info
+              // Constraints info.
               const SizedBox(height: 4),
               Text(
                 _formatConstraints(widgetInfo.constraints),
-                style: TextStyle(
-                  color: colorScheme.onSurface,
-                  fontSize: 10,
-                ),
+                style: TextStyle(color: colorScheme.onSurface, fontSize: 10),
               ),
 
-              /// Padding info if available
+              // Padding info if available.
               if (widgetInfo.padding != null) ...[
                 const SizedBox(height: 4),
                 Text(
                   '\u2022 Padding: ${_formatEdgeInsets(widgetInfo.padding!)}',
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
-                    fontSize: 10,
-                  ),
+                  style: TextStyle(color: colorScheme.onSurface, fontSize: 10),
                 ),
               ],
             ],
@@ -127,7 +112,7 @@ class InfoOverlay extends StatelessWidget {
   }
 
   String _formatWidgetType(String widgetType) {
-    /// Clean up widget type names for better readability
+    // Clean up widget type names for better readability.
     if (widgetType.contains('Render')) {
       return widgetType.replaceFirst('Render', '');
     }

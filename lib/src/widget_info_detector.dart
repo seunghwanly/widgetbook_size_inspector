@@ -10,70 +10,103 @@ class WidgetInfoDetector {
   /// Finds the widget at the given position and returns size information.
   static WidgetInfo? detectWidgetAtPosition(
     BuildContext context,
-    Offset globalPosition,
-  ) {
-    debugPrint(
-      'WidgetInfoDetector: Starting detection at position $globalPosition',
-    );
-
-    final RenderBox? rootRenderBox = context.findRenderObject() as RenderBox?;
-    if (rootRenderBox == null) {
-      debugPrint('WidgetInfoDetector: Root render box is null');
+    Offset globalPosition, {
+    bool includeIntrinsicSize = false,
+    bool debugLogging = false,
+  }) {
+    final rootRenderObject = context.findRenderObject();
+    if (rootRenderObject is! RenderBox ||
+        !rootRenderObject.attached ||
+        !rootRenderObject.hasSize) {
+      _log(debugLogging, 'root render box unavailable');
       return null;
     }
 
-    /// Use Flutter's built-in hit testing
-    final BoxHitTestResult result = BoxHitTestResult();
-    final localPosition = rootRenderBox.globalToLocal(globalPosition);
+    final result = BoxHitTestResult();
+    final localPosition = rootRenderObject.globalToLocal(globalPosition);
 
-    debugPrint('WidgetInfoDetector: Local position: $localPosition');
+    _log(debugLogging, 'detect at global=$globalPosition local=$localPosition');
 
-    final bool hitSuccess =
-        rootRenderBox.hitTest(result, position: localPosition);
-
-    debugPrint(
-      'WidgetInfoDetector: Hit test success: $hitSuccess, Found ${result.path.length} hits',
+    final hitSuccess = rootRenderObject.hitTest(
+      result,
+      position: localPosition,
     );
 
-    if (!hitSuccess || result.path.isEmpty) return null;
-
-    /// Find the smallest RenderBox that was hit
-    RenderBox? bestMatch;
-    double smallestArea = double.infinity;
-
-    for (final hit in result.path.toList().reversed) {
-      if (hit.target is RenderBox) {
-        final renderBox = hit.target as RenderBox;
-        final area = renderBox.size.width * renderBox.size.height;
-
-        debugPrint(
-          'WidgetInfoDetector: Found ${renderBox.runtimeType} with size ${renderBox.size} (area: $area)',
-        );
-
-        if (area > 0 && area < smallestArea) {
-          bestMatch = renderBox;
-          smallestArea = area;
-        }
-      }
+    if (!hitSuccess || result.path.isEmpty) {
+      _log(debugLogging, 'no hit test result');
+      return null;
     }
+
+    final bestMatch = _smallestRenderBox(
+      result.path,
+      rootRenderObject,
+      debugLogging: debugLogging,
+    );
 
     if (bestMatch == null) {
-      debugPrint('WidgetInfoDetector: No suitable render box found');
+      _log(debugLogging, 'no suitable render box');
       return null;
     }
 
-    debugPrint(
-      'WidgetInfoDetector: Best match: ${bestMatch.runtimeType} with size ${bestMatch.size}',
+    final leftTopGlobal = bestMatch.localToGlobal(Offset.zero);
+    final rightBottomGlobal = bestMatch.localToGlobal(
+      Offset(bestMatch.size.width, bestMatch.size.height),
     );
+    final leftTopLocal = rootRenderObject.globalToLocal(leftTopGlobal);
+    final rightBottomLocal = rootRenderObject.globalToLocal(rightBottomGlobal);
+
+    _log(debugLogging, 'best=${bestMatch.runtimeType} size=${bestMatch.size}');
+
+    final element = _extractDebugElement(bestMatch);
 
     return WidgetInfo(
       actualSize: bestMatch.size,
       constraints: bestMatch.constraints,
-      position: bestMatch.localToGlobal(Offset.zero),
+      position: leftTopGlobal,
       widgetType: bestMatch.runtimeType.toString(),
-      intrinsicSize: _getIntrinsicSize(bestMatch),
-      padding: _extractPadding(bestMatch),
+      intrinsicSize: includeIntrinsicSize ? _getIntrinsicSize(bestMatch) : null,
+      padding:
+          _extractPadding(bestMatch) ?? _extractPaddingFromPath(result.path),
+      key: element?.widget.key,
+      parentType: _extractParentType(element),
+      leftTopLocal: leftTopLocal,
+      rightBottomLocal: rightBottomLocal,
     );
+  }
+
+  static RenderBox? _smallestRenderBox(
+    Iterable<HitTestEntry> path,
+    RenderBox rootRenderBox, {
+    required bool debugLogging,
+  }) {
+    RenderBox? bestMatch;
+    var smallestArea = double.infinity;
+
+    for (final entry in path) {
+      final target = entry.target;
+      if (target is! RenderBox || !target.attached || !target.hasSize) {
+        continue;
+      }
+
+      if (target == rootRenderBox && bestMatch != null) {
+        continue;
+      }
+
+      final size = target.size;
+      final area = size.width * size.height;
+      if (!area.isFinite || area <= 0) {
+        continue;
+      }
+
+      _log(debugLogging, 'candidate=${target.runtimeType} size=$size');
+
+      if (area < smallestArea) {
+        bestMatch = target;
+        smallestArea = area;
+      }
+    }
+
+    return bestMatch;
   }
 
   static Size? _getIntrinsicSize(RenderBox renderBox) {
@@ -85,8 +118,19 @@ class WidgetInfoDetector {
         return Size(intrinsicWidth, intrinsicHeight);
       }
     } catch (e) {
-      /// Widget doesn't support intrinsic dimensions
+      // Some render boxes do not support intrinsic dimensions.
     }
+    return null;
+  }
+
+  static EdgeInsets? _extractPaddingFromPath(Iterable<HitTestEntry> path) {
+    for (final entry in path) {
+      final target = entry.target;
+      if (target is RenderPadding) {
+        return _extractPadding(target);
+      }
+    }
+
     return null;
   }
 
@@ -96,5 +140,35 @@ class WidgetInfoDetector {
       return padding.resolve(TextDirection.ltr);
     }
     return null;
+  }
+
+  static Element? _extractDebugElement(RenderBox renderBox) {
+    Element? element;
+
+    assert(() {
+      final debugCreator = renderBox.debugCreator;
+      if (debugCreator is DebugCreator) {
+        element = debugCreator.element;
+      }
+      return true;
+    }());
+
+    return element;
+  }
+
+  static String? _extractParentType(Element? element) {
+    Element? parent;
+    element?.visitAncestorElements((ancestor) {
+      parent = ancestor;
+      return false;
+    });
+
+    return parent?.widget.runtimeType.toString();
+  }
+
+  static void _log(bool enabled, String message) {
+    if (enabled) {
+      debugPrint('WidgetInfoDetector: $message');
+    }
   }
 }

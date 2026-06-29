@@ -1,6 +1,6 @@
 name: widgetbook_size_inspector
 description: A Widgetbook addon that provides accurate widget size inspection using RenderBox constraints
-version: 0.0.1
+version: 0.1.0
 homepage: https://github.com/seunghwanly/widgetbook_size_inspector
 repository: https://github.com/seunghwanly/widgetbook_size_inspector
 issue_tracker: https://github.com/seunghwanly/widgetbook_size_inspector/issues
@@ -10,15 +10,18 @@ maintainers:
     email: seunghwanly@gmail.com
 
 environment:
-  sdk: ">=3.0.0 <4.0.0"
-  flutter: ">=3.0.0"
+  sdk: ">=3.10.0 <4.0.0"
+  flutter: ">=3.44.0"
 
 dependencies:
   flutter:
     sdk: flutter
-  widgetbook: ^3.0.0
+  widgetbook: ^3.25.0
 
 dev_dependencies:
-  flutter_lints: ^3.0.0
+  flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
+
+flutter:
+  uses-material-design: true

@@ -6,3 +6,6 @@
 .pub/
 /build/
 /coverage/
+
+# FVM Version Cache
+.fvm/
